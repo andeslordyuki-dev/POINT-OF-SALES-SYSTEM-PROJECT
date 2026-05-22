@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Wild Bites Café — POS</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,500;0,700;1,300&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  /* MAROON THEME COLORS */
+  --bg:#1a0d0d;
+  --surface:#ffe9e900;
+  --card:#2c1818;
+  --card2:#d47171;
+  --border:#442828;
+  --accent:#c94a4a;
+  --accent2:#e87a7a;
+  --gold:#d4a832;
+  --text:#f0e8e8;
+  --muted:#946868;
+  --danger:#e05c5c;
+  --white:#f7ecec;
+  --r:12px;
+  --rs:8px;
+}
+body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* TOPBAR */
+.topbar{
+  background:#12080800;
+  border-bottom:1px solid var(--border);
+  padding:0 28px;
+  height:54px;
+  display:flex;align-items:center;gap:16px;
+  backdrop-filter:blur(8px);
+  position:sticky;top:0;z-index:10;
+  background:#120808;
+}
+.logo{font-family:'Fraunces',serif;font-size:1.2rem;font-weight:700;color:var(--gold);letter-spacing:-.3px}
+.logo em{font-style:italic;font-weight:300;color:var(--muted);font-size:.95rem;margin-left:6px}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:20px}
+.clock{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.cashier-tag{font-size:.75rem;background:var(--accent);border:1px solid var(--border);color:var(--white);padding:3px 10px;border-radius:20px}
+
+/* LAYOUT */
+.layout{display:grid;grid-template-columns:1fr 304px;height:calc(100vh - 54px);overflow:hidden}
+
+/* ── LEFT PANEL ── */
+.menu-panel{display:flex;flex-direction:column;border-right:1px solid var(--border);overflow:hidden}
+
+.menu-header{padding:16px 20px 12px;border-bottom:1px solid var(--border);flex-shrink:0}
+.menu-heading{font-family:'Fraunces',serif;font-size:1.4rem;font-weight:500;color:var(--white);margin-bottom:10px}
+.search-wrap{position:relative}
+.search-wrap input{
+  width:100%;padding:9px 14px 9px 36px;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--rs);color:var(--text);
+  font-family:'Space Grotesk',sans-serif;font-size:.85rem;outline:none;
+  transition:border-color .18s;
+}
+.search-wrap input:focus{border-color:var(--accent)}
+.search-wrap input::placeholder{color:var(--muted)}
+.search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.85rem;pointer-events:none}
+
+/* MENU GRID */
+.menu-scroll{flex:1;overflow-y:auto;padding:16px 20px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.menu-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+}
+@media(max-width:900px){.menu-grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}
+
+/* MENU CARD */
+.mcard{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  overflow:hidden;
+  display:flex;flex-direction:column;
+  transition:border-color .18s,transform .18s;
+  cursor:default;
+}
+.mcard:hover{border-color:var(--gold);transform:translateY(-2px)}
+.mcard-img{width:100%;height:110px;object-fit:cover;display:block;filter:brightness(.88) saturate(1.1)}
+.mcard-fallback{width:100%;height:110px;background:var(--card2);display:none;align-items:center;justify-content:center;font-size:2.2rem}
+.mcard-body{padding:10px 11px 12px;flex:1;display:flex;flex-direction:column;gap:2px}
+.mcard-name{font-family:'Fraunces',serif;font-size:.95rem;font-weight:500;color:var(--white);line-height:1.25}
+.mcard-price{font-size:.8rem;color:var(--gold);font-weight:600;margin-bottom:6px}
+
+/* QTY INPUT */
+.qty-box{
+  width:100%;padding:5px 9px;
+  background:var(--bg);border:1px solid var(--border);
+  border-radius:var(--rs);color:var(--text);
+  font-family:'Space Grotesk',sans-serif;font-size:.85rem;
+  outline:none;margin-bottom:6px;
+  transition:border-color .18s;
+}
+.qty-box:focus{border-color:var(--gold)}
+
+/* ADD BUTTON */
+.add-btn{
+  width:100%;padding:7px;
+  background:var(--accent);color:var(--white);
+  border:none;border-radius:var(--rs);
+  font-family:'Space Grotesk',sans-serif;font-size:.82rem;font-weight:600;
+  cursor:pointer;transition:background .18s;margin-top:auto;
+}
+.add-btn:hover{background:var(--accent2)}
+.add-btn:active{transform:scale(.97)}
+
+/* ── RIGHT PANEL ── */
+.order-panel{display:flex;flex-direction:column;background:#120808}
+
+.order-header{
+  padding:16px 18px 12px;
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.order-heading{font-family:'Fraunces',serif;font-size:1.2rem;font-weight:500;color:var(--white)}
+.order-count{font-size:.75rem;color:var(--muted);margin-top:2px}
+
+/* ORDER LIST */
+.order-list{
+  flex:1;overflow-y:auto;padding:12px 14px;
+  display:flex;flex-direction:column;gap:8px;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+}
+.empty-state{text-align:center;padding:32px 0;color:var(--muted);font-size:.85rem;font-style:italic;line-height:1.7}
+
+/* ORDER ITEM CARD */
+.oitem{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--rs);padding:10px 12px;
+  position:relative;animation:si .2s ease;
+}
+@keyframes si{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.oitem-name{font-family:'Fraunces',serif;font-size:.95rem;font-weight:500;color:var(--white);padding-right:20px;margin-bottom:2px}
+.oitem-sub{font-size:.75rem;color:var(--muted)}
+.oitem-qty{font-size:.78rem;color:var(--gold);font-weight:600;text-align:right;margin-top:4px}
+.oitem-remove{
+  position:absolute;top:8px;right:8px;
+  background:none;border:none;cursor:pointer;
+  color:var(--border);font-size:.9rem;line-height:1;
+  padding:2px 4px;border-radius:4px;
+  transition:color .15s;
+}
+.oitem-remove:hover{color:var(--danger)}
+
+/* TOTAL + PAY SECTION */
+.pay-section{
+  padding:14px 18px 18px;
+  border-top:1px solid var(--border);
+  flex-shrink:0;
+  display:flex;flex-direction:column;gap:10px;
+}
+.total-line{
+  font-family:'Fraunces',serif;font-size:1.25rem;font-weight:500;color:var(--white);
+}
+.total-line span{color:var(--gold)}
+
+.cash-input{
+  width:100%;padding:9px 12px;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--rs);color:var(--text);
+  font-family:'Space Grotesk',sans-serif;font-size:.95rem;
+  outline:none;transition:border-color .18s;
+}
+.cash-input:focus{border-color:var(--gold)}
+.cash-input::placeholder{color:var(--muted)}
+
+.pay-btn{
+  width:100%;padding:11px;
+  background:var(--gold);color:#1a0d0d;
+  border:none;border-radius:var(--rs);
+  font-family:'Space Grotesk',sans-serif;font-size:.95rem;font-weight:700;
+  cursor:pointer;letter-spacing:.3px;
+  transition:background .18s;
+}
+.pay-btn:hover{background:var(--accent2);color:var(--white)}
+.pay-btn:active{transform:scale(.98)}
+
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sec-btn{
+  padding:8px;border-radius:var(--rs);
+  font-family:'Space Grotesk',sans-serif;font-size:.8rem;font-weight:600;
+  cursor:pointer;transition:all .18s;
+  background:none;
+}
+.clear-btn{border:1px solid #553;color:var(--muted)}
+.clear-btn:hover{border-color:var(--danger);color:var(--danger)}
+.print-btn{border:1px solid var(--border);color:var(--muted)}
+.print-btn:hover{border-color:var(--gold);color:var(--gold)}
+
+/* ── MODAL OVERLAY ── */
+.overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,.6);z-index:999;
+  align-items:center;justify-content:center;
+}
+.overlay.open{display:flex}
+.modal{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:28px 30px;
+  max-width:320px;width:90%;
+  text-align:center;
+  animation:pop .2s ease;
+}
+@keyframes pop{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+.modal-ico{font-size:2.2rem;margin-bottom:10px}
+.modal-title{font-family:'Fraunces',serif;font-size:1.1rem;color:var(--white);margin-bottom:7px}
+.modal-msg{font-size:.85rem;color:var(--muted);line-height:1.65;margin-bottom:20px}
+.modal-msg strong{color:var(--text)}
+.modal-ok{
+  padding:9px 30px;background:var(--accent);
+  color:var(--white);border:none;border-radius:30px;
+  font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:.9rem;
+  cursor:pointer;transition:background .18s;
+}
+.modal-ok:hover{background:var(--accent2)}
+
+/* RECEIPT */
+.receipt-pre{
+  text-align:left;font-family:'Courier New',monospace;font-size:.73rem;
+  background:var(--bg);border:1px solid var(--border);
+  padding:12px;border-radius:var(--rs);
+  white-space:pre;max-height:240px;overflow-y:auto;
+  margin-bottom:14px;color:var(--text);
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+}
+.modal-row{display:flex;gap:8px;justify-content:center}
+.modal-ok2{
+  padding:9px 22px;border:1px solid var(--border);
+  color:var(--muted);border-radius:30px;background:none;
+  font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:.88rem;
+  cursor:pointer;transition:all .18s;
+}
+.modal-ok2:hover{border-color:var(--gold);color:var(--gold)}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:22px;right:22px;
+  background:var(--card2);border:1px solid var(--border);
+  color:var(--white);padding:9px 18px;border-radius:var(--rs);
+  font-size:.82rem;font-weight:600;
+  opacity:0;transform:translateY(10px);
+  transition:opacity .25s,transform .25s;pointer-events:none;z-index:9999;
+}
+.toast.show{opacity:1;transform:translateY(0)}
+
+@media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;top:0;left:0}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">Wild Bites Café <em>— POS</em></div>
+  <div class="topbar-right">
+    <span class="cashier-tag">Cashier</span>
+    <span class="clock" id="clock"></span>
+  </div>
+</div>
+
+<div class="layout">
+
+  <div class="menu-panel">
+    <div class="menu-header">
+      <div class="menu-heading">Menu</div>
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input type="text" id="searchInput" placeholder="Search menu items..." oninput="renderMenu()"/>
+      </div>
+    </div>
+    <div class="menu-scroll">
+      <div class="menu-grid" id="menuGrid"></div>
+    </div>
+  </div>
+
+  <div class="order-panel">
+    <div class="order-header">
+      <div class="order-heading">Ordered Items</div>
+      <div class="order-count" id="orderCount">0 items</div>
+    </div>
+
+    <div class="order-list" id="orderList">
+      <div class="empty-state">No items added yet.<br/>Pick something fresh 🌿</div>
+    </div>
+
+    <div class="pay-section">
+      <div class="total-line">Total: <span id="totalAmt">0 PHP</span></div>
+      <input type="number" class="cash-input" id="cashInput" placeholder="Enter cash amount (PHP)" min="0"/>
+      <button class="pay-btn" onclick="handlePay()">Pay!</button>
+      <div class="btn-row">
+        <button class="sec-btn clear-btn" onclick="clearOrder()">✕ Clear order</button>
+        <button class="sec-btn print-btn" onclick="openReceipt()">⎙ Print receipt</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="alertOverlay">
+  <div class="modal">
+    <div class="modal-ico" id="alertIco"></div>
+    <div class="modal-title" id="alertTitle"></div>
+    <div class="modal-msg" id="alertMsg"></div>
+    <button class="modal-ok" onclick="closeAlert()">OK</button>
+  </div>
+</div>
+
+<div class="overlay" id="receiptOverlay">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-ico">⎙</div>
+    <div class="modal-title" style="margin-bottom:12px">Receipt</div>
+    <div class="receipt-pre" id="receiptPre"></div>
+    <div class="modal-row">
+      <button class="modal-ok" onclick="doPrint()" style="background:var(--gold);color:#1a0f00">Print</button>
+      <button class="modal-ok2" onclick="closeReceipt()">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="printArea" style="display:none"></div>
+
+<script>
+const MENU = [
+  {id:1, name:"Garden Salad Bowl",     price:149, emoji:"🥗",  img:"https://images.unsplash.com/photo-1569760142069-bc6838de16c1?q=80&w=1074&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"},
+  {id:2, name:"Avocado Toast",         price:129, emoji:"🥑",  img:"https://images.unsplash.com/photo-1603046891726-36bfd957e0bf?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"},
+  {id:3, name:"Green Detox Smoothie", price:99,  emoji:"🥤",  img:"https://images.unsplash.com/photo-1610970881699-44a5587cabec?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"},
+  {id:4, name:"Garden Salad Wrap",     price:139, emoji:"🌯",  img:"https://images.unsplash.com/photo-1666493243529-b3b81e7e0a1b?q=80&w=880&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"},
+  {id:5, name:"Mushroom Soup",         price:119, emoji:"🍲",  img:"https://plus.unsplash.com/premium_photo-1669631647057-3403888e87da?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"},
+  {id:6, name:"Acai Berry Bowl",       price:159, emoji:"🫐",  img:"https://images.unsplash.com/photo-1684403620650-81dc661a69db?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"},
+  {id:7, name:"Herbal Iced Tea",       price:79,  emoji:"🍵",  img:"https://images.unsplash.com/photo-1592099759599-24b131b8e824?q=80&w=1025&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"},
+  {id:8, name:"Quinoa Power Bowl",     price:169, emoji:"🌾",  img:"https://images.unsplash.com/photo-1623428186429-e76984bf48ad?q=80&w=764&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"},
+  {id:9, name:"Seasonal Fruit Plate", price:189, emoji:"🍓",  img:"https://images.unsplash.com/photo-1641642399576-487909d0ddbc?q=80&w=736&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"},
+  {id:10,name:"Matcha Latte",          price:109, emoji:"🍃",  img:"https://images.unsplash.com/photo-1717398804998-ad2d48822518?q=80&w=686&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"},
+];
+
+let orders = {};
+let _payDone = false;
+
+window.addEventListener('DOMContentLoaded', () => { renderMenu(); tick(); setInterval(tick, 1000); });
+
+function tick() {
+  document.getElementById('clock').textContent =
+    new Date().toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit',hour12:true});
+}
+
+function renderMenu() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const items = MENU.filter(i => i.name.toLowerCase().includes(q));
+  const g = document.getElementById('menuGrid');
+  if (!items.length) { g.innerHTML = `<p style="color:var(--muted);font-style:italic;padding:20px 0;grid-column:1/-1">No items found.</p>`; return; }
+  g.innerHTML = items.map(it => `
+    <div class="mcard">
+      <img class="mcard-img" src="${it.img}" alt="${it.name}"
+           onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+      <div class="mcard-fallback">${it.emoji}</div>
+      <div class="mcard-body">
+        <div class="mcard-name">${it.name}</div>
+        <div class="mcard-price">${it.price} PHP</div>
+        <input class="qty-box" type="number" id="qty-${it.id}" value="1" min="1" max="99"/>
+        <button class="add-btn" onclick="addItem(${it.id})">Add to order</button>
+      </div>
+    </div>`).join('');
+}
+
+function addItem(id) {
+  const it  = MENU.find(i => i.id === id);
+  const inp = document.getElementById('qty-'+id);
+  const qty = Math.max(1, parseInt(inp?.value)||1);
+  orders[id] ? (orders[id].qty += qty) : (orders[id] = {...it, qty});
+  if (inp) inp.value = 1;
+  renderOrders();
+  showToast(`${it.emoji} ${it.name} × ${qty} added`);
+}
+
+function renderOrders() {
+  const keys = Object.keys(orders);
+  document.getElementById('orderCount').textContent = keys.length + (keys.length===1?' item':' items');
+  const list = document.getElementById('orderList');
+  if (!keys.length) {
+    list.innerHTML = `<div class="empty-state">No items added yet.<br/>Pick something fresh 🌿</div>`;
+    updateTotal(); return;
+  }
+  list.innerHTML = keys.map(id => {
+    const o = orders[id];
+    return `<div class="oitem">
+      <button class="oitem-remove" onclick="removeItem(${id})">✕</button>
+      <div class="oitem-name">${o.name}</div>
+      <div class="oitem-sub">${o.price} PHP each</div>
+      <div class="oitem-qty">Qty: ${o.qty}</div>
+    </div>`;
+  }).join('');
+  updateTotal();
+}
+
+function removeItem(id) { delete orders[id]; renderOrders(); }
+
+function clearOrder() {
+  orders = {};
+  document.getElementById('cashInput').value = '';
+  renderOrders();
+  showToast('Order cleared');
+}
+
+function getTotal() { return Object.values(orders).reduce((s,o)=>s+o.price*o.qty,0); }
+function updateTotal() { document.getElementById('totalAmt').textContent = getTotal()+' PHP'; }
+
+function handlePay() {
+  const total = getTotal();
+  if (!total) { showAlert('⚠', 'Empty order', 'Please add items before paying.'); return; }
+  const cash = parseFloat(document.getElementById('cashInput').value);
+  if (!cash||cash<=0) { showAlert('⚠', 'Enter amount', 'Please enter the cash tendered.'); return; }
+  if (cash < total) { showAlert('✕', 'Not enough balance', 'Not enough balance. Please try again.'); return; }
+  _payDone = true;
+  showAlert('✓', 'Payment successful!', `Thanks for ordering! Here's your <strong>${cash-total} pesos</strong> change.`);
+}
+
+function showAlert(ico, title, msg) {
+  document.getElementById('alertIco').textContent   = ico;
+  document.getElementById('alertTitle').textContent = title;
+  document.getElementById('alertMsg').innerHTML     = msg;
+  document.getElementById('alertOverlay').classList.add('open');
+}
+function closeAlert() {
+  document.getElementById('alertOverlay').classList.remove('open');
+  if (_payDone) { _payDone=false; orders={}; document.getElementById('cashInput').value=''; renderOrders(); }
+}
+document.getElementById('alertOverlay').addEventListener('click', e => { if(e.target===document.getElementById('alertOverlay'))closeAlert(); });
+
+function openReceipt() {
+  const keys = Object.keys(orders);
+  if (!keys.length) { showToast('No items in order'); return; }
+  const total = getTotal();
+  const now   = new Date().toLocaleString('en-PH');
+  const lines = [
+    '================================',
+    '      WILD BITES CAFÉ           ',
+    '   Fresh. Organic. Delicious.   ',
+    '================================',
+    'Date: '+now,
+    '--------------------------------',
+    ...keys.map(id => {
+      const o = orders[id];
+      const nm = o.name.length>15?o.name.slice(0,14)+'…':o.name;
+      return nm.padEnd(16)+' x'+String(o.qty).padEnd(3)+String(o.price*o.qty).padStart(5)+' PHP';
+    }),
+    '--------------------------------',
+    'TOTAL'.padEnd(20)+String(total).padStart(7)+' PHP',
+    '================================',
+    '  Thank you! Come back soon 🌿  ',
+    '================================',
+  ];
+  document.getElementById('receiptPre').textContent = lines.join('\n');
+  document.getElementById('receiptOverlay').classList.add('open');
+}
+function closeReceipt() { document.getElementById('receiptOverlay').classList.remove('open'); }
+function doPrint() {
+  const pa = document.getElementById('printArea');
+  pa.style.display='block';
+  pa.innerHTML = '<pre style="font-family:monospace;font-size:12px">'+document.getElementById('receiptPre').textContent+'</pre>';
+  window.print();
+  pa.style.display='none';
+}
+document.getElementById('receiptOverlay').addEventListener('click', e => { if(e.target===document.getElementById('receiptOverlay'))closeReceipt(); });
+
+let _tt;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(_tt); _tt = setTimeout(()=>el.classList.remove('show'),2000);
+}
+</script>
+</body>
+</html>
+
+```
